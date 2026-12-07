@@ -1,1495 +1,353 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Murph AI Vision Tracker — Visão Computacional</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            oled: '#050507',
-            card: '#111115',
-            borderDark: '#27272a',
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    * {
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    body {
-      background-color: #050507;
-      color: #fafafa;
-      font-family: 'Inter', sans-serif;
-      overscroll-behavior-y: none;
-    }
-
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-
-    .btn-tactile {
-      transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .btn-tactile:active:not(:disabled) {
-      transform: scale(0.96);
-    }
-
-    @keyframes repFlash {
-      0% { box-shadow: inset 0 0 0 4px rgba(16, 185, 129, 0.95); }
-      100% { box-shadow: inset 0 0 0 0px rgba(16, 185, 129, 0); }
-    }
-    .canvas-rep-flash {
-      animation: repFlash 0.45s ease-out;
-    }
-
-    /* Slider customizado para ajustar altura da barra no Pull-up */
-    input[type=range].bar-slider {
-      -webkit-appearance: none;
-      background: transparent;
-    }
-    input[type=range].bar-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      height: 22px;
-      width: 22px;
-      border-radius: 9999px;
-      background: #f59e0b;
-      border: 2px solid #000;
-      cursor: pointer;
-      margin-top: -8px;
-    }
-    input[type=range].bar-slider::-webkit-slider-runnable-track {
-      width: 100%;
-      height: 6px;
-      background: #27272a;
-      border-radius: 9999px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111713">
+<title>Murph Tracker AI</title>
+<style>
+:root{--bg:#101511;--panel:#1b241e;--panel2:#263229;--green:#b5f36b;--green2:#6da83d;--text:#f3f7f1;--muted:#aab6aa;--red:#ff7777;--line:#344238}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.app{max-width:760px;margin:auto;padding:10px 10px 24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:19px}.sub{color:var(--muted);font-size:11px;letter-spacing:1px;margin-top:2px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:11px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:11px;margin:8px 0}
+h2{font-size:13px;letter-spacing:1px;color:var(--muted);margin:0 0 12px}
+select,button{font:inherit} select{background:#101811;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;width:100%;min-width:0}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+button{border:0;border-radius:14px;padding:16px 14px;font-weight:900;cursor:pointer;color:#101710;background:var(--green);min-height:58px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.batchBtn{min-height:76px;font-size:21px;padding:14px 6px;flex:1;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+@media(max-width:420px){
+ .app{padding:7px 8px 18px}
+ header{margin:2px 0 8px}
+ .brand{font-size:16px}
+ .card{padding:10px;margin:7px 0;border-radius:13px}
+ .batchBtn{min-height:72px;font-size:18px}
+ .big{font-size:32px}
+ .cameraWrap{aspect-ratio:16/10}
+}
+button.danger{background:#57282a;color:#ffe6e6}button:disabled{opacity:.4;cursor:not-allowed}
+.big{font-size:38px;font-weight:900;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.center{text-align:center}.muted{color:var(--muted)}.small{font-size:12px}
+.progress{height:9px;background:#354138;border-radius:99px;overflow:hidden;margin:12px 0 5px}.bar{height:100%;width:0;background:var(--green);transition:width .2s}
+.exercise{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px;padding:7px 8px;border-radius:10px;transition:opacity .15s,background .15s,border-color .15s}
+.exercise strong{font-size:13px}.count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.exercise.active{background:#304324;border:1px solid var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.exercise.active strong{color:var(--green);font-size:14px}
+.exercise.done{opacity:.58}
+.exercise.upcoming{opacity:.48}
+.exercise.active .count{color:#e7ffd1;font-weight:800}
+.batchBtn:active{transform:scale(.98)}
+.cameraWrap{position:relative;background:#070a08;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cameraPlaceholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:13px}
+.status{padding:10px;border-radius:10px;background:#111a13;color:var(--muted);font-size:12px;margin-top:10px}
+.timer{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+footer{color:var(--muted);font-size:11px;line-height:1.5;text-align:center;margin:18px 8px}
+@media(min-width:600px){.app{padding:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 .card{margin:0}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col justify-between bg-oled text-zinc-100 antialiased selection:bg-emerald-500 selection:text-black">
-
-  <!-- CABEÇALHO FIXO -->
-  <header class="w-full max-w-2xl mx-auto px-3 pt-2.5 pb-2 flex items-center justify-between gap-2 border-b border-zinc-900">
-    <!-- Status Wake Lock -->
-    <div id="wakeLockBadge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-[11px] font-semibold text-zinc-400">
-      <span id="wakeLockDot" class="w-2 h-2 rounded-full bg-zinc-600"></span>
-      <span id="wakeLockText">Tela Normal</span>
-    </div>
-
-    <div class="flex items-center gap-1.5">
-      <!-- Colete Rx -->
-      <button id="vestToggleBtn" onclick="window.app.toggleVest()" class="btn-tactile px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold tracking-wide uppercase flex items-center gap-1 bg-zinc-900 border-zinc-700 text-zinc-300">
-        <span id="vestLabel">Sem Colete</span>
-      </button>
-
-      <!-- Áudio -->
-      <button id="soundToggleBtn" onclick="window.app.toggleSound()" class="btn-tactile p-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Alternar Áudio">
-        <svg id="iconSoundOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
-        </svg>
-        <svg id="iconSoundOff" class="w-4 h-4 text-zinc-500 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
-        </svg>
-      </button>
-
-      <!-- Resetar -->
-      <button id="resetTopBtn" onclick="window.app.handleResetClick()" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-zinc-400 hover:text-rose-400">
-        Resetar
-      </button>
-    </div>
-  </header>
-
-  <!-- NAVEGAÇÃO DAS 5 ETAPAS -->
-  <nav id="stepsNav" class="hidden w-full max-w-2xl mx-auto px-3 pt-2">
-    <div class="grid grid-cols-5 gap-1.5" id="stepPillsContainer"></div>
-  </nav>
-
-  <!-- CONTEÚDO PRINCIPAL -->
-  <main class="flex-1 w-full max-w-2xl mx-auto px-3 py-2.5 flex flex-col justify-between">
-
-    <!-- ================= TELA 0: INÍCIO ================= -->
-    <section id="screenStart" class="flex-1 flex flex-col justify-between py-2 space-y-4">
-      <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold uppercase tracking-widest">
-            AI Vision • MediaPipe Pose
-          </span>
-          <span id="aiModelPreloadBadge" class="text-[11px] font-mono text-zinc-400">Carregando IA...</span>
-        </div>
-
-        <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white">
-          MURPH <span class="text-emerald-400">VISION</span>
-        </h1>
-        <p class="text-sm text-zinc-400 leading-relaxed">
-          Contagem automática por visão computacional com <strong class="text-zinc-200">validação biomecânica estrita</strong> e trava sequencial nas 5 etapas.
-        </p>
-
-        <!-- Regras Biomecânicas da IA -->
-        <div class="rounded-2xl bg-card border border-zinc-800 p-4 space-y-3">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-zinc-500 border-b border-zinc-800 pb-2">
-            Critérios de Validação da Câmera IA
-          </div>
-
-          <div class="space-y-2.5 text-sm">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="font-bold text-white">1. 1ª Corrida — 1 Milha</div>
-                <div class="text-xs text-zinc-400">Cronômetro ativo até concluir a milha</div>
-              </div>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">Etapa 1</span>
-            </div>
-
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="font-bold text-emerald-400">2. 100 Pull-ups</div>
-                <div class="text-xs text-zinc-300">Passou o queixo da linha da barra + extensão total = <strong class="text-white">+1</strong></div>
-              </div>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Câmera IA</span>
-            </div>
-
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="font-bold text-emerald-400">3. 200 Push-ups</div>
-                <div class="text-xs text-zinc-300">Bateu o peito no chão (nível dos punhos) + extensão = <strong class="text-white">+1</strong></div>
-              </div>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Câmera IA</span>
-            </div>
-
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="font-bold text-emerald-400">4. 300 Squats</div>
-                <div class="text-xs text-zinc-300">Quadril quebrou a paralela do joelho + extensão = <strong class="text-white">+1</strong></div>
-              </div>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Câmera IA</span>
-            </div>
-
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="font-bold text-white">5. 2ª Corrida — 1 Milha</div>
-                <div class="text-xs text-zinc-400">Liberada somente após 300/300 Squats</div>
-              </div>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">Etapa 5</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Categoria Colete -->
-        <div class="rounded-2xl bg-card border border-zinc-800 p-3.5 flex items-center justify-between">
-          <div>
-            <div class="text-sm font-bold text-white">Categoria do Treino</div>
-            <div class="text-xs text-zinc-400">Colete 20 lb / 14 lb (Rx)</div>
-          </div>
-          <button onclick="window.app.toggleVest()" id="startVestSwitch" class="btn-tactile px-4 py-2 rounded-xl font-extrabold text-xs uppercase tracking-wider border bg-zinc-900 border-zinc-700 text-zinc-300">
-            Sem Colete
-          </button>
-        </div>
-      </div>
-
-      <div class="pt-2">
-        <button onclick="window.app.startWod()" class="btn-tactile w-full py-4 sm:py-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-lg sm:text-xl tracking-wide uppercase shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2.5">
-          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          Iniciar Murph
-        </button>
-      </div>
-    </section>
-
-    <!-- ================= TELA 1: WOD EM ANDAMENTO ================= -->
-    <section id="screenWorkout" class="hidden flex-1 flex flex-col justify-between gap-2.5">
-
-      <!-- Cronômetro Geral + Parcial -->
-      <div class="rounded-2xl bg-card border border-zinc-800 px-3.5 py-2.5 flex items-center justify-between">
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Tempo Total</div>
-          <div id="totalTimerDisplay" class="font-mono text-2xl sm:text-3xl font-extrabold text-white tabular-nums">00:00</div>
-        </div>
-        <div class="text-right">
-          <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Parcial Etapa</div>
-          <div id="splitTimerDisplay" class="font-mono text-lg sm:text-xl font-bold text-emerald-400 tabular-nums">00:00</div>
-        </div>
-      </div>
-
-      <!-- SUB-TELA A: CORRIDA (Etapas 1 e 5) -->
-      <div id="runStageView" class="hidden flex-1 rounded-3xl bg-card border border-zinc-800 p-6 flex flex-col items-center justify-center text-center space-y-4">
-        <div class="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-          <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-          </svg>
-        </div>
-        <div>
-          <span id="runStageBadge" class="text-xs font-extrabold uppercase tracking-widest text-amber-400">Etapa 1 de 5</span>
-          <h2 id="runStageTitle" class="text-3xl font-black text-white mt-1">1ª Corrida</h2>
-          <p class="text-base font-mono font-bold text-zinc-400">1 Milha (1.609 m)</p>
-        </div>
-        <p id="runStageHint" class="text-xs text-zinc-500 max-w-xs">
-          Conclua a corrida para liberar a contagem por visão computacional.
-        </p>
-      </div>
-
-      <!-- SUB-TELA B: VISÃO COMPUTACIONAL + CONTADOR (Etapas 2, 3 e 4) -->
-      <div id="repStageView" class="hidden flex-1 flex flex-col justify-between gap-2.5">
-
-        <!-- Card Compacto do Contador Atual -->
-        <div class="rounded-2xl bg-card border border-zinc-800 px-3.5 py-2.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <span id="repStageBadge" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Etapa 2/5</span>
-              <span id="repRemainingText" class="text-[11px] font-mono font-bold text-zinc-400">Faltam 100</span>
-            </div>
-            <h2 id="repExerciseTitle" class="text-xl sm:text-2xl font-black uppercase text-white leading-tight">Pull-ups</h2>
-          </div>
-
-          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
-            <span id="repCurrentCount" class="text-4xl sm:text-5xl font-black text-white">0</span>
-            <span id="repTargetCount" class="text-lg sm:text-xl font-bold text-zinc-500">/ 100</span>
-          </div>
-        </div>
-
-        <!-- Barra de Progresso -->
-        <div class="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
-          <div id="repProgressBar" class="h-full bg-emerald-500 transition-all duration-200 rounded-full" style="width: 0%"></div>
-        </div>
-
-        <!-- VISOR DA CÂMERA COM OVERLAY DE ESQUELETO IA -->
-        <div id="cameraContainer" class="relative w-full aspect-[4/3] sm:aspect-video max-h-[42vh] bg-zinc-950 rounded-2xl overflow-hidden border border-zinc-800 flex items-center justify-center">
-          <video id="webcamVideo" class="w-full h-full object-cover" autoplay playsinline muted></video>
-          <canvas id="poseCanvas" class="absolute inset-0 w-full h-full pointer-events-auto"></canvas>
-
-          <!-- Badge Superior Esquerdo: Estado Biomecânico em Tempo Real -->
-          <div id="aiStatePill" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-sm border border-zinc-700 text-xs font-mono font-extrabold uppercase tracking-wide text-zinc-300 flex items-center gap-1.5 pointer-events-none">
-            <span id="aiStateDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
-            <span id="aiStateText">Câmera Desligada</span>
-          </div>
-
-          <!-- Badge Superior Direito: Critério Específico (ex: Queixo / Peito / Paralela) -->
-          <div id="aiCriterionPill" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-sm border border-zinc-700 text-[11px] font-mono font-bold text-amber-400 pointer-events-none">
-            Aguardando pose...
-          </div>
-
-          <!-- Controles Flutuantes Inferiores na Câmera -->
-          <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-            <button id="toggleCameraBtn" onclick="window.app.toggleCamera()" class="btn-tactile px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs uppercase tracking-wide shadow-md flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-              </svg>
-              <span id="toggleCameraText">Ativar Câmera IA</span>
-            </button>
-
-            <div class="flex items-center gap-1.5">
-              <!-- Calibrar Barra (visível apenas no Pull-up) -->
-              <button id="autoCalibrateBarBtn" onclick="window.app.autoCalibratePullupBar()" class="hidden btn-tactile px-2.5 py-1.5 rounded-xl bg-amber-500/90 text-black font-extrabold text-[11px] uppercase">
-                Calibrar Barra
-              </button>
-
-              <!-- Trocar Câmera Frontal/Traseira -->
-              <button id="switchFacingBtn" onclick="window.app.switchCameraFacing()" class="btn-tactile p-1.5 rounded-xl bg-black/80 border border-zinc-700 text-zinc-200 hover:text-white" title="Alternar Câmera Frontal/Traseira">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Mensagem Central quando a Câmera está Desligada ou Carregando -->
-          <div id="cameraPlaceholder" class="absolute inset-0 bg-zinc-950/90 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
-            <p id="cameraPlaceholderTitle" class="text-sm font-bold text-zinc-200">Visão Computacional Pronta</p>
-            <p id="cameraPlaceholderHint" class="text-xs text-zinc-400 mt-1 max-w-xs">
-              Toque em "Ativar Câmera IA" para contar automaticamente ou use os botões manuais abaixo.
-            </p>
-          </div>
-        </div>
-
-        <!-- Controle Fino da Linha da Barra (Exclusivo para Pull-ups) -->
-        <div id="pullupBarControl" class="hidden rounded-xl bg-card border border-zinc-800 px-3 py-2 flex items-center gap-3">
-          <span class="text-[11px] font-bold uppercase text-amber-400 whitespace-nowrap">Altura Barra:</span>
-          <input id="pullupBarSlider" type="range" min="10" max="75" value="28" oninput="window.app.setPullupBarPercent(this.value)" class="bar-slider w-full">
-          <span id="pullupBarPctLabel" class="font-mono text-xs font-bold text-zinc-300 w-9 text-right">28%</span>
-        </div>
-
-        <!-- Botões Manuais de Apoio (+1, +5, +10, Desfazer) -->
-        <div class="grid grid-cols-4 gap-2">
-          <button id="manualBtn1" onclick="window.app.addReps(1)" class="btn-tactile py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-mono font-black text-lg">+1</button>
-          <button id="manualBtn5" onclick="window.app.addReps(5)" class="btn-tactile py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-mono font-black text-lg">+5</button>
-          <button id="manualBtn10" onclick="window.app.addReps(10)" class="btn-tactile py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-mono font-black text-lg">+10</button>
-          <button id="undoBtn" onclick="window.app.addReps(-1)" disabled class="btn-tactile py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 disabled:opacity-35 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1 hover:text-white">
-            <span>-1</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Botão Principal de Avanço (Bloqueado até 100% nas etapas de repetição) -->
-      <div>
-        <button id="advanceStageBtn" onclick="window.app.advanceStage()" class="btn-tactile w-full py-4 rounded-2xl font-black text-base sm:text-lg uppercase tracking-wide flex items-center justify-center gap-2 transition-all">
-        </button>
-      </div>
-    </section>
-
-    <!-- ================= TELA 2: RESUMO FINAL ================= -->
-    <section id="screenSummary" class="hidden flex-1 flex flex-col justify-between py-2 space-y-4">
-      <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold uppercase tracking-widest">
-            Murph Concluído
-          </span>
-          <span id="summaryVestBadge" class="px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-extrabold uppercase text-zinc-300">
-            Sem Colete
-          </span>
-        </div>
-
-        <div class="rounded-3xl bg-gradient-to-b from-zinc-900 to-card border border-zinc-800 p-5 text-center">
-          <div class="text-xs font-bold uppercase tracking-widest text-zinc-400">Tempo Final</div>
-          <div id="summaryTotalTime" class="font-mono text-5xl sm:text-6xl font-black text-emerald-400 tabular-nums mt-1">00:00</div>
-        </div>
-
-        <div class="rounded-2xl bg-card border border-zinc-800 p-4 space-y-2">
-          <div class="text-xs font-bold uppercase tracking-wider text-zinc-500 border-b border-zinc-800 pb-2">
-            Parciais das 5 Etapas
-          </div>
-          <div id="summarySplitsList" class="space-y-2 text-sm"></div>
-        </div>
-      </div>
-
-      <div class="space-y-2.5">
-        <button onclick="window.app.copySummary()" class="btn-tactile w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-base uppercase tracking-wide flex items-center justify-center gap-2">
-          <span id="copyBtnText">Copiar Resumo</span>
-        </button>
-        <button id="newWorkoutBtn" onclick="window.app.handleNewWorkoutClick()" class="btn-tactile w-full py-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold text-sm uppercase tracking-wider">
-          Novo Treino
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- MÓDULO ES6 COM MEDIAPIPE TASKS VISION + LÓGICA DO TRACKER -->
-  <script type="module">
-    import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-
-    /**
-     * DEFINIÇÃO DAS 5 ETAPAS ESTRITAS DO MURPH
-     */
-    const STAGES = [
-      { id: 0, short: '1ª Milha', name: '1ª Corrida (1 Milha)', type: 'run', target: 0, nextLabel: 'Concluir 1ª Corrida' },
-      {
-        id: 1, short: 'Pull-ups', name: '100 Pull-ups', type: 'reps', exercise: 'Pull-ups', target: 100,
-        nextLabel: 'Ir para Push-ups',
-        cameraHint: 'Enquadre a barra e o corpo inteiro. Passe o queixo acima da linha laranja.'
-      },
-      {
-        id: 2, short: 'Push-ups', name: '200 Push-ups', type: 'reps', exercise: 'Push-ups', target: 200,
-        nextLabel: 'Ir para Squats',
-        cameraHint: 'Posicione a câmera de lado no chão. Desça até o peito alinhar com os punhos.'
-      },
-      {
-        id: 3, short: 'Squats', name: '300 Squats', type: 'reps', exercise: 'Squats', target: 300,
-        nextLabel: 'Ir para 2ª Corrida',
-        cameraHint: 'Posicione a câmera de lado/diagonal. Desça o quadril abaixo da linha dos joelhos.'
-      },
-      { id: 4, short: '2ª Milha', name: '2ª Corrida (1 Milha)', type: 'run', target: 0, nextLabel: 'Finalizar Murph' }
-    ];
-
-    // Conexões principais do esqueleto MediaPipe (33 pontos)
-    const POSE_CONNECTIONS = [
-      [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], // Braços e ombros
-      [11, 23], [12, 24], [23, 24],                     // Tronco
-      [23, 25], [25, 27], [24, 26], [26, 28],           // Pernas
-      [27, 29], [29, 31], [28, 30], [30, 32]            // Pés
-    ];
-
-    const STORAGE_KEY = 'murph_ai_vision_tracker_v1';
-
-    /**
-     * ESTADO PERSISTENTE DO WOD
-     */
-    let state = {
-      status: 'idle',        // 'idle' | 'running' | 'finished'
-      currentStage: 0,
-      reps: { 1: 0, 2: 0, 3: 0 },
-      startTime: null,
-      stageStartTime: null,
-      endTime: null,
-      splits: [],
-      weightedVest: false,
-      soundEnabled: true,
-      pullupBarYNorm: 0.28   // Altura normalizada (0.10 a 0.75) da linha virtual da barra
-    };
-
-    /**
-     * ESTADO DA VISÃO COMPUTACIONAL E MÁQUINA DE ESTADOS BIOMECÂNICA
-     */
-    let poseLandmarker = null;
-    let isModelLoaded = false;
-    let cameraActive = false;
-    let facingMode = 'user'; // 'user' (frontal) | 'environment' (traseira)
-    let mediaStream = null;
-    let rafId = null;
-    let lastVideoTime = -1;
-    let latestLandmarks = null;
-
-    // Máquina de estados biomecânica por exercício
-    const cvTracker = {
-      phase: 'IDLE',         // 'IDLE' | 'ARMED' | 'VALID_DEPTH'
-      smoothAngle: null,     // Suavização exponencial do ângulo articular
-      holdFrames: 0,         // Contador de frames consecutivos para evitar falso positivo
-      lastRepTimestamp: 0,   // Cooldown mínimo entre repetições (ms)
-      statusLabel: 'Aguardando corpo...',
-      criterionLabel: '',
-      isTargetHit: false
-    };
-
-    let timerInterval = null;
-    let wakeLockSentinel = null;
-    let audioCtx = null;
-    let resetConfirmPending = false;
-    let resetConfirmTimeout = null;
-    let newWorkoutConfirmPending = false;
-
-    /**
-     * INICIALIZAÇÃO DO MODELO MEDIAPIPE POSELANDMARKER
-     */
-    async function initPoseModel() {
-      const badge = document.getElementById('aiModelPreloadBadge');
-      try {
-        const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-        );
-        poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-            delegate: "GPU"
-          },
-          runningMode: "VIDEO",
-          numPoses: 1,
-          minPoseDetectionConfidence: 0.55,
-          minPosePresenceConfidence: 0.55,
-          minTrackingConfidence: 0.55
-        });
-        isModelLoaded = true;
-        badge.textContent = 'IA Pronta ✓';
-        badge.className = 'text-[11px] font-mono font-bold text-emerald-400';
-      } catch (err) {
-        console.warn('Falha ao carregar MediaPipe via GPU, tentando CPU:', err);
-        try {
-          const vision = await FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-          );
-          poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-              delegate: "CPU"
-            },
-            runningMode: "VIDEO",
-            numPoses: 1
-          });
-          isModelLoaded = true;
-          badge.textContent = 'IA Pronta (CPU)';
-          badge.className = 'text-[11px] font-mono font-bold text-emerald-400';
-        } catch (err2) {
-          badge.textContent = 'IA Offline (Modo Manual)';
-          badge.className = 'text-[11px] font-mono text-amber-400';
-        }
-      }
-    }
-
-    /**
-     * CONTROLE DE CÂMERA (WEBRTC)
-     */
-    async function toggleCamera() {
-      if (cameraActive) {
-        stopCamera();
-      } else {
-        await startCamera();
-      }
-    }
-
-    async function startCamera() {
-      const placeholder = document.getElementById('cameraPlaceholder');
-      const placeholderTitle = document.getElementById('cameraPlaceholderTitle');
-      const placeholderHint = document.getElementById('cameraPlaceholderHint');
-      const btnText = document.getElementById('toggleCameraText');
-      const btn = document.getElementById('toggleCameraBtn');
-
-      if (!isModelLoaded) {
-        placeholder.classList.remove('hidden');
-        placeholderTitle.textContent = 'Carregando modelo de visão...';
-        placeholderHint.textContent = 'Aguarde alguns segundos e tente novamente.';
-        return;
-      }
-
-      try {
-        stopCamera();
-        const constraints = {
-          audio: false,
-          video: {
-            facingMode: facingMode,
-            width: { ideal: 640 },
-            height: { ideal: 480 }
-          }
-        };
-        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-        const video = document.getElementById('webcamVideo');
-        video.srcObject = mediaStream;
-
-        // Espelha visualmente apenas se for câmera frontal
-        video.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-
-        await new Promise((resolve) => {
-          video.onloadedmetadata = () => {
-            video.play();
-            resolve();
-          };
-        });
-
-        cameraActive = true;
-        resetCvTracker();
-        placeholder.classList.add('hidden');
-        btnText.textContent = 'Pausar Câmera';
-        btn.className = 'btn-tactile px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-700 text-zinc-200 font-extrabold text-xs uppercase tracking-wide shadow-md flex items-center gap-1.5';
-
-        updateAiBadges('emerald', 'IA Rastreando', 'Enquadre o corpo');
-        detectLoop();
-      } catch (err) {
-        cameraActive = false;
-        placeholder.classList.remove('hidden');
-        placeholderTitle.textContent = 'Câmera não autorizada ou indisponível';
-        placeholderHint.textContent = 'Permita o acesso à câmera nas configurações do navegador ou utilize os botões +1, +5, +10 abaixo.';
-        updateAiBadges('amber', 'Sem Câmera', '');
-      }
-    }
-
-    function stopCamera() {
-      cameraActive = false;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = null;
-      }
-      const video = document.getElementById('webcamVideo');
-      if (video) video.srcObject = null;
-
-      const canvas = document.getElementById('poseCanvas');
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-
-      const placeholder = document.getElementById('cameraPlaceholder');
-      const btnText = document.getElementById('toggleCameraText');
-      const btn = document.getElementById('toggleCameraBtn');
-
-      if (placeholder) placeholder.classList.remove('hidden');
-      if (btnText) btnText.textContent = 'Ativar Câmera IA';
-      if (btn) {
-        btn.className = 'btn-tactile px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs uppercase tracking-wide shadow-md flex items-center gap-1.5';
-      }
-      updateAiBadges('zinc', 'Câmera Desligada', '');
-    }
-
-    async function switchCameraFacing() {
-      facingMode = facingMode === 'user' ? 'environment' : 'user';
-      triggerHaptic(15);
-      if (cameraActive) {
-        await startCamera();
-      }
-    }
-
-    function resetCvTracker() {
-      cvTracker.phase = 'IDLE';
-      cvTracker.smoothAngle = null;
-      cvTracker.holdFrames = 0;
-      cvTracker.statusLabel = 'Posicione-se';
-      cvTracker.criterionLabel = '';
-      cvTracker.isTargetHit = false;
-    }
-
-    /**
-     * LOOP PRINCIPAL DE INFERÊNCIA DE POSE (60 FPS)
-     */
-    function detectLoop() {
-      if (!cameraActive || !poseLandmarker) return;
-
-      const video = document.getElementById('webcamVideo');
-      const canvas = document.getElementById('poseCanvas');
-
-      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-        lastVideoTime = video.currentTime;
-
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-        }
-
-        const startTimeMs = performance.now();
-        const result = poseLandmarker.detectForVideo(video, startTimeMs);
-
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Espelha o desenho do canvas se a câmera frontal estiver ativa
-        ctx.save();
-        if (facingMode === 'user') {
-          ctx.translate(canvas.width, 0);
-          ctx.scale(-1, 1);
-        }
-
-        const stage = STAGES[state.currentStage];
-        if (stage && stage.id === 1) {
-          drawPullupBarLine(ctx, canvas.width, canvas.height);
-        }
-
-        if (result.landmarks && result.landmarks.length > 0) {
-          const landmarks = result.landmarks[0];
-          latestLandmarks = landmarks;
-          evaluateExerciseBiomechanics(landmarks, stage, ctx, canvas.width, canvas.height);
-          drawSkeleton(ctx, landmarks, canvas.width, canvas.height);
-        } else {
-          latestLandmarks = null;
-          updateAiBadges('amber', 'Corpo não detectado', 'Afaste-se da câmera');
-        }
-
-        ctx.restore();
-      }
-
-      rafId = requestAnimationFrame(detectLoop);
-    }
-
-    /**
-     * MATEMÁTICA GEOMÉTRICA E AVALIAÇÃO BIOMECÂNICA ESTRITA
-     */
-    function calcAngle(a, b, c) {
-      const radians = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
-      let angle = Math.abs((radians * 180.0) / Math.PI);
-      if (angle > 180.0) angle = 360.0 - angle;
-      return angle;
-    }
-
-    function smoothValue(prev, current, alpha = 0.45) {
-      return prev === null ? current : prev * (1 - alpha) + current * alpha;
-    }
-
-    function selectBestSide(landmarks, leftIdx, rightIdx) {
-      const leftVis = leftIdx.reduce((acc, idx) => acc + (landmarks[idx]?.visibility || 0), 0);
-      const rightVis = rightIdx.reduce((acc, idx) => acc + (landmarks[idx]?.visibility || 0), 0);
-      return leftVis >= rightVis ? 'left' : 'right';
-    }
-
-    function evaluateExerciseBiomechanics(lm, stage, ctx, w, h) {
-      if (!stage || stage.type !== 'reps') return;
-      if ((state.reps[stage.id] || 0) >= stage.target) {
-        updateAiBadges('emerald', 'Meta Concluída!', 'Avance para próxima etapa');
-        return;
-      }
-
-      const now = performance.now();
-
-      // =====================================================================
-      // 1. PULL-UP: "Passou o queixo da barra, +1"
-      // =====================================================================
-      if (stage.id === 1) {
-        // Estima posição do queixo a partir da boca (9,10) e nariz (0)
-        const nose = lm[0];
-        const mouthL = lm[9];
-        const mouthR = lm[10];
-        const mouthY = (mouthL.y + mouthR.y) / 2;
-        const chinY = mouthY + (mouthY - nose.y) * 0.65; // Ponto anatômico do queixo
-        const chinX = (mouthL.x + mouthR.x) / 2;
-
-        // Ângulo médio dos cotovelos (11-13-15 e 12-14-16)
-        const leftElbowAngle = calcAngle(lm[11], lm[13], lm[15]);
-        const rightElbowAngle = calcAngle(lm[12], lm[14], lm[16]);
-        const avgElbow = (leftElbowAngle + rightElbowAngle) / 2;
-        cvTracker.smoothAngle = smoothValue(cvTracker.smoothAngle, avgElbow);
-
-        const barY = state.pullupBarYNorm;
-        const chinAboveBar = chinY < barY; // No eixo Y da tela, menor = mais alto
-        const armsExtended = cvTracker.smoothAngle > 142 && chinY > barY + 0.08;
-
-        // Desenha marcador no queixo do atleta
-        ctx.beginPath();
-        ctx.arc(chinX * w, chinY * h, 7, 0, 2 * Math.PI);
-        ctx.fillStyle = chinAboveBar ? '#10b981' : '#f59e0b';
-        ctx.fill();
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Máquina de estados Pull-up:
-        // ARMED (pendurado braços estendidos) -> VALID_DEPTH (queixo passou da barra) -> volta a ARMED (+1 rep)
-        if (armsExtended) {
-          if (cvTracker.phase === 'VALID_DEPTH') {
-            if (now - cvTracker.lastRepTimestamp > 700) {
-              cvTracker.lastRepTimestamp = now;
-              registerVisionRep();
-            }
-          }
-          cvTracker.phase = 'ARMED';
-          cvTracker.holdFrames = 0;
-          updateAiBadges('emerald', 'ARMADO • Puxe!', `Cotovelo: ${Math.round(cvTracker.smoothAngle)}°`);
-        } else if (chinAboveBar && (cvTracker.phase === 'ARMED' || cvTracker.phase === 'VALID_DEPTH')) {
-          cvTracker.holdFrames++;
-          if (cvTracker.holdFrames >= 2) {
-            cvTracker.phase = 'VALID_DEPTH';
-            updateAiBadges('emerald', 'QUEIXO ACIMA DA BARRA!', 'Desça estendendo os braços');
-          }
-        } else if (cvTracker.phase === 'IDLE') {
-          updateAiBadges('amber', 'Estenda os braços', 'Fique pendurado abaixo da barra');
-        } else {
-          updateAiBadges('amber', cvTracker.phase === 'VALID_DEPTH' ? 'Estenda para validar' : 'Subindo...', `Queixo vs Barra`);
-        }
-      }
-
-      // =====================================================================
-      // 2. PUSH-UP: "Bateu o peito no chão, +1"
-      // =====================================================================
-      else if (stage.id === 2) {
-        const side = selectBestSide(lm, [11, 13, 15, 23], [12, 14, 16, 24]);
-        const shoulder = side === 'left' ? lm[11] : lm[12];
-        const elbow = side === 'left' ? lm[13] : lm[14];
-        const wrist = side === 'left' ? lm[15] : lm[16];
-        const hip = side === 'left' ? lm[23] : lm[24];
-
-        const elbowAngle = calcAngle(shoulder, elbow, wrist);
-        cvTracker.smoothAngle = smoothValue(cvTracker.smoothAngle, elbowAngle);
-
-        // Verifica se o tronco está em posição horizontal (prancha)
-        const torsoHorizontal = Math.abs(shoulder.y - hip.y) < Math.abs(shoulder.x - hip.x) * 1.15;
-
-        // Proximidade vertical do peito/ombro em relação à linha dos punhos (chão)
-        const armLengthApprox = Math.max(0.08, Math.abs(wrist.y - shoulder.y) + Math.abs(wrist.x - shoulder.x) * 0.35);
-        const chestNearFloor = (wrist.y - shoulder.y) <= armLengthApprox * 0.42;
-
-        // Desenha linha do nível dos punhos (chão)
-        ctx.save();
-        ctx.strokeStyle = cvTracker.phase === 'VALID_DEPTH' ? '#10b981' : '#f59e0b';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.moveTo(0, wrist.y * h);
-        ctx.lineTo(w, wrist.y * h);
-        ctx.stroke();
-        ctx.restore();
-
-        if (!torsoHorizontal) {
-          cvTracker.phase = 'IDLE';
-          updateAiBadges('amber', 'Entre em Prancha', 'Posicione a câmera de lado');
-          return;
-        }
-
-        const isTopPlank = cvTracker.smoothAngle > 152;
-        const isChestBottom = cvTracker.smoothAngle < 88 && chestNearFloor;
-
-        if (isTopPlank) {
-          if (cvTracker.phase === 'VALID_DEPTH') {
-            if (now - cvTracker.lastRepTimestamp > 600) {
-              cvTracker.lastRepTimestamp = now;
-              registerVisionRep();
-            }
-          }
-          cvTracker.phase = 'ARMED';
-          cvTracker.holdFrames = 0;
-          updateAiBadges('emerald', 'PRANCHA • Desça!', `Cotovelo: ${Math.round(cvTracker.smoothAngle)}°`);
-        } else if (isChestBottom && (cvTracker.phase === 'ARMED' || cvTracker.phase === 'VALID_DEPTH')) {
-          cvTracker.holdFrames++;
-          if (cvTracker.holdFrames >= 2) {
-            cvTracker.phase = 'VALID_DEPTH';
-            updateAiBadges('emerald', 'PEITO NO CHÃO OK!', 'Empurre até estender');
-          }
-        } else {
-          updateAiBadges('amber', cvTracker.phase === 'VALID_DEPTH' ? 'Subindo...' : 'Desça mais o peito', `Cotovelo: ${Math.round(cvTracker.smoothAngle)}°`);
-        }
-      }
-
-      // =====================================================================
-      // 3. SQUAT: "Quebrou a paralela, +1"
-      // =====================================================================
-      else if (stage.id === 3) {
-        const side = selectBestSide(lm, [23, 25, 27], [24, 26, 28]);
-        const hip = side === 'left' ? lm[23] : lm[24];
-        const knee = side === 'left' ? lm[25] : lm[26];
-        const ankle = side === 'left' ? lm[27] : lm[28];
-
-        const kneeAngle = calcAngle(hip, knee, ankle);
-        cvTracker.smoothAngle = smoothValue(cvTracker.smoothAngle, kneeAngle);
-
-        // Critério oficial CrossFit: dobra do quadril (hip.y) abaixo do topo do joelho (knee.y)
-        // Na imagem (Y cresce de cima para baixo), quebrar a paralela significa hip.y >= knee.y - margem mínima
-        const brokeParallel = (hip.y >= knee.y - 0.012) && cvTracker.smoothAngle < 100;
-        const isStanding = cvTracker.smoothAngle > 156 && hip.y < knee.y - 0.06;
-
-        // Desenha a linha horizontal da paralela na altura exata do joelho
-        ctx.save();
-        ctx.strokeStyle = brokeParallel || cvTracker.phase === 'VALID_DEPTH' ? '#10b981' : '#f59e0b';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.moveTo(0, knee.y * h);
-        ctx.lineTo(w, knee.y * h);
-        ctx.stroke();
-        ctx.restore();
-
-        // Destaca o ponto do quadril
-        ctx.beginPath();
-        ctx.arc(hip.x * w, hip.y * h, 8, 0, 2 * Math.PI);
-        ctx.fillStyle = brokeParallel ? '#10b981' : '#38bdf8';
-        ctx.fill();
-
-        if (isStanding) {
-          if (cvTracker.phase === 'VALID_DEPTH') {
-            if (now - cvTracker.lastRepTimestamp > 600) {
-              cvTracker.lastRepTimestamp = now;
-              registerVisionRep();
-            }
-          }
-          cvTracker.phase = 'ARMED';
-          cvTracker.holdFrames = 0;
-          updateAiBadges('emerald', 'EM PÉ • Agache!', `Joelho: ${Math.round(cvTracker.smoothAngle)}°`);
-        } else if (brokeParallel && (cvTracker.phase === 'ARMED' || cvTracker.phase === 'VALID_DEPTH')) {
-          cvTracker.holdFrames++;
-          if (cvTracker.holdFrames >= 2) {
-            cvTracker.phase = 'VALID_DEPTH';
-            updateAiBadges('emerald', 'QUEBROU A PARALELA!', 'Suba até estender o quadril');
-          }
-        } else {
-          updateAiBadges('amber', cvTracker.phase === 'VALID_DEPTH' ? 'Subindo...' : 'Desça abaixo do joelho', `Joelho: ${Math.round(cvTracker.smoothAngle)}°`);
-        }
-      }
-    }
-
-    /**
-     * DESENHO DO ESQUELETO E LINHA DA BARRA NO CANVAS
-     */
-    function drawSkeleton(ctx, landmarks, w, h) {
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-
-      for (const [i, j] of POSE_CONNECTIONS) {
-        const p1 = landmarks[i];
-        const p2 = landmarks[j];
-        if (p1 && p2 && (p1.visibility || 0) > 0.45 && (p2.visibility || 0) > 0.45) {
-          ctx.beginPath();
-          ctx.moveTo(p1.x * w, p1.y * h);
-          ctx.lineTo(p2.x * w, p2.y * h);
-          ctx.stroke();
-        }
-      }
-
-      for (let i = 11; i <= 28; i++) {
-        const p = landmarks[i];
-        if (p && (p.visibility || 0) > 0.45) {
-          ctx.beginPath();
-          ctx.arc(p.x * w, p.y * h, 4.5, 0, 2 * Math.PI);
-          ctx.fillStyle = '#10b981';
-          ctx.fill();
-        }
-      }
-    }
-
-    function drawPullupBarLine(ctx, w, h) {
-      const y = state.pullupBarYNorm * h;
-      ctx.save();
-      ctx.strokeStyle = cvTracker.phase === 'VALID_DEPTH' ? '#10b981' : '#f59e0b';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function setPullupBarPercent(val) {
-      const pct = Math.max(10, Math.min(75, Number(val)));
-      state.pullupBarYNorm = pct / 100;
-      document.getElementById('pullupBarPctLabel').textContent = `${pct}%`;
-      saveState();
-    }
-
-    function autoCalibratePullupBar() {
-      if (!latestLandmarks) return;
-      // Usa a altura média dos punhos (landmarks 15 e 16) quando segurando a barra
-      const wristY = (latestLandmarks[15].y + latestLandmarks[16].y) / 2;
-      const clamped = Math.max(0.10, Math.min(0.75, wristY));
-      state.pullupBarYNorm = clamped;
-      const pct = Math.round(clamped * 100);
-      document.getElementById('pullupBarSlider').value = pct;
-      document.getElementById('pullupBarPctLabel').textContent = `${pct}%`;
-      saveState();
-      triggerHaptic(25);
-      playTone('tap');
-    }
-
-    // Permite tocar/arrastar diretamente no canvas para ajustar a barra nos Pull-ups
-    window.addEventListener('DOMContentLoaded', () => {
-      const canvas = document.getElementById('poseCanvas');
-      const handleCanvasTouch = (e) => {
-        if (state.status !== 'running' || state.currentStage !== 1 || !cameraActive) return;
-        const rect = canvas.getBoundingClientRect();
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const normY = Math.max(0.10, Math.min(0.75, (clientY - rect.top) / rect.height));
-        const pct = Math.round(normY * 100);
-        document.getElementById('pullupBarSlider').value = pct;
-        setPullupBarPercent(pct);
-      };
-      canvas.addEventListener('click', handleCanvasTouch);
-      canvas.addEventListener('touchmove', handleCanvasTouch, { passive: true });
-    });
-
-    function registerVisionRep() {
-      addReps(1, true);
-      const container = document.getElementById('cameraContainer');
-      container.classList.remove('canvas-rep-flash');
-      void container.offsetWidth;
-      container.classList.add('canvas-rep-flash');
-    }
-
-    function updateAiBadges(color, mainText, subText) {
-      const dot = document.getElementById('aiStateDot');
-      const text = document.getElementById('aiStateText');
-      const crit = document.getElementById('aiCriterionPill');
-
-      const colors = {
-        emerald: 'bg-emerald-400',
-        amber: 'bg-amber-400',
-        zinc: 'bg-zinc-500'
-      };
-      dot.className = `w-2 h-2 rounded-full ${colors[color] || colors.zinc}`;
-      text.textContent = mainText;
-
-      if (subText) {
-        crit.classList.remove('hidden');
-        crit.textContent = subText;
-      } else {
-        crit.classList.add('hidden');
-      }
-    }
-
-    /**
-     * PERSISTÊNCIA, WAKE LOCK E ÁUDIO
-     */
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          state = { ...state, ...JSON.parse(saved) };
-        }
-      } catch (e) {}
-    }
-
-    async function requestWakeLock() {
-      const dot = document.getElementById('wakeLockDot');
-      const text = document.getElementById('wakeLockText');
-      if (!('wakeLock' in navigator)) {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        text.textContent = 'Sem WakeLock';
-        return;
-      }
-      try {
-        wakeLockSentinel = await navigator.wakeLock.request('screen');
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        text.textContent = 'Tela Ativa';
-        text.className = 'text-emerald-400';
-      } catch (e) {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        text.textContent = 'Tela Normal';
-      }
-    }
-
-    async function releaseWakeLock() {
-      if (wakeLockSentinel) {
-        try { await wakeLockSentinel.release(); } catch (e) {}
-        wakeLockSentinel = null;
-      }
-      document.getElementById('wakeLockDot').className = 'w-2 h-2 rounded-full bg-zinc-600';
-      document.getElementById('wakeLockText').textContent = 'Tela Normal';
-      document.getElementById('wakeLockText').className = 'text-zinc-400';
-    }
-
-    function triggerHaptic(pattern = 25) {
-      if ('vibrate' in navigator) {
-        try { navigator.vibrate(pattern); } catch (e) {}
-      }
-    }
-
-    function playTone(type = 'tap') {
-      if (!state.soundEnabled) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        if (type === 'tap') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(560, now);
-          gain.gain.setValueAtTime(0.09, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.start(now);
-          osc.stop(now + 0.06);
-        } else if (type === 'visionRep') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(784, now);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          osc.start(now);
-          osc.stop(now + 0.12);
-        } else if (type === 'stageComplete') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(587.33, now);
-          osc.frequency.setValueAtTime(880, now + 0.11);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-          osc.start(now);
-          osc.stop(now + 0.32);
-        } else if (type === 'finish') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.12);
-          osc.frequency.setValueAtTime(783.99, now + 0.24);
-          osc.frequency.setValueAtTime(1046.5, now + 0.36);
-          gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-          osc.start(now);
-          osc.stop(now + 0.7);
-        }
-      } catch (e) {}
-    }
-
-    /**
-     * AÇÕES DO WOD
-     */
-    function startWod() {
-      const now = Date.now();
-      state.status = 'running';
-      state.currentStage = 0;
-      state.reps = { 1: 0, 2: 0, 3: 0 };
-      state.startTime = now;
-      state.stageStartTime = now;
-      state.endTime = null;
-      state.splits = [];
-
-      saveState();
-      requestWakeLock();
-      triggerHaptic([40, 30, 40]);
-      playTone('stageComplete');
-      startTimerLoop();
-      renderAll();
-    }
-
-    function addReps(amount, fromVision = false) {
-      if (state.status !== 'running') return;
-      const stage = STAGES[state.currentStage];
-      if (stage.type !== 'reps') return;
-
-      const current = state.reps[stage.id] || 0;
-      const updated = Math.max(0, Math.min(stage.target, current + amount));
-      if (updated === current) return;
-
-      state.reps[stage.id] = updated;
-      saveState();
-
-      if (updated === stage.target) {
-        triggerHaptic([60, 40, 90]);
-        playTone('stageComplete');
-      } else {
-        triggerHaptic(fromVision ? 35 : (amount > 0 ? 20 : 12));
-        playTone(fromVision ? 'visionRep' : 'tap');
-      }
-
-      renderWorkoutScreen();
-    }
-
-    function advanceStage() {
-      if (state.status !== 'running') return;
-      const stage = STAGES[state.currentStage];
-
-      if (stage.type === 'reps') {
-        if ((state.reps[stage.id] || 0) < stage.target) return;
-      }
-
-      const now = Date.now();
-      state.splits[state.currentStage] = now - state.stageStartTime;
-
-      if (state.currentStage === STAGES.length - 1) {
-        state.status = 'finished';
-        state.endTime = now;
-        stopTimerLoop();
-        stopCamera();
-        releaseWakeLock();
-        saveState();
-        triggerHaptic([80, 50, 80, 50, 120]);
-        playTone('finish');
-        renderAll();
-        return;
-      }
-
-      state.currentStage += 1;
-      state.stageStartTime = now;
-      resetCvTracker();
-
-      // Desliga câmera automaticamente ao entrar na corrida final
-      if (STAGES[state.currentStage].type === 'run' && cameraActive) {
-        stopCamera();
-      }
-
-      saveState();
-      triggerHaptic([45, 35, 45]);
-      playTone('stageComplete');
-      renderAll();
-    }
-
-    function toggleVest() {
-      state.weightedVest = !state.weightedVest;
-      saveState();
-      triggerHaptic(15);
-      renderHeaderAndBadges();
-      if (state.status === 'finished') renderSummaryScreen();
-    }
-
-    function toggleSound() {
-      state.soundEnabled = !state.soundEnabled;
-      saveState();
-      if (state.soundEnabled) playTone('tap');
-      renderHeaderAndBadges();
-    }
-
-    function handleResetClick() {
-      const btn = document.getElementById('resetTopBtn');
-      if (!resetConfirmPending) {
-        resetConfirmPending = true;
-        btn.textContent = 'Confirmar?';
-        btn.classList.add('bg-rose-600', 'text-white', 'border-rose-500');
-        clearTimeout(resetConfirmTimeout);
-        resetConfirmTimeout = setTimeout(() => {
-          resetConfirmPending = false;
-          btn.textContent = 'Resetar';
-          btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-500');
-        }, 3500);
-      } else {
-        clearTimeout(resetConfirmTimeout);
-        resetConfirmPending = false;
-        btn.textContent = 'Resetar';
-        btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-500');
-        performHardReset();
-      }
-    }
-
-    function handleNewWorkoutClick() {
-      const btn = document.getElementById('newWorkoutBtn');
-      if (!newWorkoutConfirmPending) {
-        newWorkoutConfirmPending = true;
-        btn.textContent = 'Toque novamente para zerar';
-        btn.classList.add('border-amber-500', 'text-amber-400');
-        setTimeout(() => {
-          newWorkoutConfirmPending = false;
-          btn.textContent = 'Novo Treino';
-          btn.classList.remove('border-amber-500', 'text-amber-400');
-        }, 3500);
-      } else {
-        newWorkoutConfirmPending = false;
-        btn.textContent = 'Novo Treino';
-        btn.classList.remove('border-amber-500', 'text-amber-400');
-        performHardReset();
-      }
-    }
-
-    function performHardReset() {
-      stopTimerLoop();
-      stopCamera();
-      releaseWakeLock();
-      const { weightedVest, soundEnabled, pullupBarYNorm } = state;
-      state = {
-        status: 'idle',
-        currentStage: 0,
-        reps: { 1: 0, 2: 0, 3: 0 },
-        startTime: null,
-        stageStartTime: null,
-        endTime: null,
-        splits: [],
-        weightedVest,
-        soundEnabled,
-        pullupBarYNorm
-      };
-      saveState();
-      renderAll();
-    }
-
-    function startTimerLoop() {
-      stopTimerLoop();
-      updateTimersDisplay();
-      timerInterval = setInterval(updateTimersDisplay, 200);
-    }
-
-    function stopTimerLoop() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-    }
-
-    function updateTimersDisplay() {
-      if (state.status !== 'running' || !state.startTime) return;
-      const now = Date.now();
-      document.getElementById('totalTimerDisplay').textContent = formatDuration(now - state.startTime);
-      document.getElementById('splitTimerDisplay').textContent = formatDuration(now - state.stageStartTime);
-    }
-
-    function formatDuration(ms) {
-      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-      const h = Math.floor(totalSeconds / 3600);
-      const m = Math.floor((totalSeconds % 3600) / 60);
-      const s = totalSeconds % 60;
-      const pad = (n) => String(n).padStart(2, '0');
-      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-    }
-
-    /**
-     * RENDERIZAÇÃO
-     */
-    function renderAll() {
-      renderHeaderAndBadges();
-
-      document.getElementById('screenStart').classList.add('hidden');
-      document.getElementById('screenWorkout').classList.add('hidden');
-      document.getElementById('screenSummary').classList.add('hidden');
-      document.getElementById('stepsNav').classList.add('hidden');
-
-      if (state.status === 'idle') {
-        document.getElementById('screenStart').classList.remove('hidden');
-      } else if (state.status === 'running') {
-        document.getElementById('stepsNav').classList.remove('hidden');
-        document.getElementById('screenWorkout').classList.remove('hidden');
-        renderStepPills();
-        renderWorkoutScreen();
-        updateTimersDisplay();
-      } else if (state.status === 'finished') {
-        document.getElementById('screenSummary').classList.remove('hidden');
-        renderSummaryScreen();
-      }
-    }
-
-    function renderHeaderAndBadges() {
-      const vestLabel = document.getElementById('vestLabel');
-      const vestToggleBtn = document.getElementById('vestToggleBtn');
-      const startVestSwitch = document.getElementById('startVestSwitch');
-
-      if (state.weightedVest) {
-        vestLabel.textContent = 'Colete Rx';
-        vestToggleBtn.className = 'btn-tactile px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold tracking-wide uppercase flex items-center gap-1 bg-amber-500/15 border-amber-500/50 text-amber-400';
-        if (startVestSwitch) {
-          startVestSwitch.textContent = 'Com Colete (Rx)';
-          startVestSwitch.className = 'btn-tactile px-4 py-2 rounded-xl font-extrabold text-xs uppercase tracking-wider border bg-amber-500 text-black border-amber-400';
-        }
-      } else {
-        vestLabel.textContent = 'Sem Colete';
-        vestToggleBtn.className = 'btn-tactile px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold tracking-wide uppercase flex items-center gap-1 bg-zinc-900 border-zinc-700 text-zinc-400';
-        if (startVestSwitch) {
-          startVestSwitch.textContent = 'Sem Colete';
-          startVestSwitch.className = 'btn-tactile px-4 py-2 rounded-xl font-extrabold text-xs uppercase tracking-wider border bg-zinc-900 border-zinc-700 text-zinc-300';
-        }
-      }
-
-      document.getElementById('iconSoundOn').classList.toggle('hidden', !state.soundEnabled);
-      document.getElementById('iconSoundOff').classList.toggle('hidden', state.soundEnabled);
-    }
-
-    function renderStepPills() {
-      const container = document.getElementById('stepPillsContainer');
-      container.innerHTML = STAGES.map((st, idx) => {
-        let cls = 'bg-zinc-900/70 border-zinc-800 text-zinc-600';
-        let prefix = '';
-        if (idx < state.currentStage) {
-          cls = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400';
-          prefix = '✓ ';
-        } else if (idx === state.currentStage) {
-          cls = 'bg-zinc-800 border-white/60 text-white';
-        }
-        return `<div class="rounded-xl border px-1 py-1.5 text-center ${cls}"><div class="text-[10px] font-extrabold uppercase truncate">${prefix}${st.short}</div></div>`;
-      }).join('');
-    }
-
-    function renderWorkoutScreen() {
-      const stage = STAGES[state.currentStage];
-      const runView = document.getElementById('runStageView');
-      const repView = document.getElementById('repStageView');
-      const advanceBtn = document.getElementById('advanceStageBtn');
-
-      if (stage.type === 'run') {
-        runView.classList.remove('hidden');
-        repView.classList.add('hidden');
-
-        document.getElementById('runStageBadge').textContent = `Etapa ${stage.id + 1} de 5`;
-        document.getElementById('runStageTitle').textContent = stage.id === 0 ? '1ª Corrida' : '2ª Corrida';
-        document.getElementById('runStageHint').textContent = stage.id === 0
-          ? 'Conclua a 1ª milha para liberar os 100 Pull-ups com visão computacional.'
-          : 'Última etapa! Finalize a corrida para encerrar o cronômetro do Murph.';
-
-        advanceBtn.disabled = false;
-        advanceBtn.className = 'btn-tactile w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-base sm:text-lg uppercase tracking-wide shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2';
-        advanceBtn.innerHTML = `<span>${stage.nextLabel}</span>`;
-      } else {
-        runView.classList.add('hidden');
-        repView.classList.remove('hidden');
-
-        const currentReps = state.reps[stage.id] || 0;
-        const remaining = Math.max(0, stage.target - currentReps);
-        const pct = Math.min(100, (currentReps / stage.target) * 100);
-        const isCompleted = currentReps >= stage.target;
-
-        document.getElementById('repStageBadge').textContent = `Etapa ${stage.id + 1}/5`;
-        document.getElementById('repRemainingText').textContent = isCompleted ? 'CONCLUÍDO!' : `Faltam ${remaining}`;
-        document.getElementById('repExerciseTitle').textContent = stage.exercise;
-        document.getElementById('repCurrentCount').textContent = currentReps;
-        document.getElementById('repCurrentCount').className = isCompleted
-          ? 'text-4xl sm:text-5xl font-black text-emerald-400'
-          : 'text-4xl sm:text-5xl font-black text-white';
-        document.getElementById('repTargetCount').textContent = `/ ${stage.target}`;
-        document.getElementById('repProgressBar').style.width = `${pct}%`;
-
-        // Dica específica da câmera na tela desligada
-        if (!cameraActive && stage.cameraHint) {
-          document.getElementById('cameraPlaceholderHint').textContent = stage.cameraHint;
-        }
-
-        // Controles exclusivos de altura da barra no Pull-up
-        const isPullup = stage.id === 1;
-        document.getElementById('pullupBarControl').classList.toggle('hidden', !isPullup);
-        document.getElementById('autoCalibrateBarBtn').classList.toggle('hidden', !isPullup || !cameraActive);
-        const barPct = Math.round(state.pullupBarYNorm * 100);
-        document.getElementById('pullupBarSlider').value = barPct;
-        document.getElementById('pullupBarPctLabel').textContent = `${barPct}%`;
-
-        // Habilita/desabilita botões manuais
-        ['manualBtn1', 'manualBtn5', 'manualBtn10'].forEach(id => {
-          document.getElementById(id).disabled = isCompleted;
-        });
-        document.getElementById('undoBtn').disabled = currentReps <= 0;
-
-        // Trava estrita do botão de avanço
-        if (isCompleted) {
-          advanceBtn.disabled = false;
-          advanceBtn.className = 'btn-tactile w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-base sm:text-lg uppercase tracking-wide shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2';
-          advanceBtn.innerHTML = `<span>${stage.nextLabel} →</span>`;
-        } else {
-          advanceBtn.disabled = true;
-          advanceBtn.className = 'w-full py-4 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-500 font-extrabold text-sm sm:text-base uppercase tracking-wide cursor-not-allowed flex items-center justify-center gap-2';
-          advanceBtn.innerHTML = `<span>🔒 Complete ${stage.target} ${stage.exercise}</span>`;
-        }
-      }
-    }
-
-    function renderSummaryScreen() {
-      const totalMs = (state.endTime || Date.now()) - state.startTime;
-      document.getElementById('summaryTotalTime').textContent = formatDuration(totalMs);
-
-      const vestBadge = document.getElementById('summaryVestBadge');
-      vestBadge.textContent = state.weightedVest ? 'Com Colete (Rx)' : 'Sem Colete';
-      vestBadge.className = state.weightedVest
-        ? 'px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs font-extrabold uppercase text-amber-400'
-        : 'px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-extrabold uppercase text-zinc-300';
-
-      document.getElementById('summarySplitsList').innerHTML = STAGES.map((st, idx) => `
-        <div class="flex items-center justify-between py-1.5 border-b border-zinc-800/60 last:border-b-0">
-          <span class="font-semibold text-zinc-200">✓ ${st.name}</span>
-          <span class="font-mono font-bold text-white tabular-nums">${formatDuration(state.splits[idx] || 0)}</span>
-        </div>
-      `).join('');
-    }
-
-    function copySummary() {
-      const totalMs = (state.endTime || Date.now()) - state.startTime;
-      const categoria = state.weightedVest ? 'Com Colete (Rx)' : 'Sem Colete';
-      const textToCopy = [
-        `🔥 HERO WOD MURPH (AI VISION) — CONCLUÍDO!`,
-        `⏱️ Tempo Total: ${formatDuration(totalMs)}`,
-        `🎽 Categoria: ${categoria} (Unpartitioned)`,
-        ``,
-        `📊 Parciais:`,
-        `1. 1ª Corrida (1 Milha): ${formatDuration(state.splits[0] || 0)}`,
-        `2. 100 Pull-ups: ${formatDuration(state.splits[1] || 0)}`,
-        `3. 200 Push-ups: ${formatDuration(state.splits[2] || 0)}`,
-        `4. 300 Squats: ${formatDuration(state.splits[3] || 0)}`,
-        `5. 2ª Corrida (1 Milha): ${formatDuration(state.splits[4] || 0)}`
-      ].join('\n');
-
-      const textarea = document.createElement('textarea');
-      textarea.value = textToCopy;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        document.getElementById('copyBtnText').textContent = 'Resumo Copiado!';
-        triggerHaptic([30, 30, 30]);
-        setTimeout(() => {
-          document.getElementById('copyBtnText').textContent = 'Copiar Resumo';
-        }, 2500);
-      } catch (e) {}
-      document.body.removeChild(textarea);
-    }
-
-    // Expõe funções no escopo global para os eventos inline do HTML
-    window.app = {
-      startWod,
-      addReps,
-      advanceStage,
-      toggleVest,
-      toggleSound,
-      handleResetClick,
-      handleNewWorkoutClick,
-      toggleCamera,
-      switchCameraFacing,
-      setPullupBarPercent,
-      autoCalibratePullupBar,
-      copySummary
-    };
-
-    // Inicialização ao carregar
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      renderAll();
-      initPoseModel();
-
-      if (state.status === 'running') {
-        startTimerLoop();
-        requestWakeLock();
-      }
-    });
-
-    document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState === 'visible' && state.status === 'running') {
-        await requestWakeLock();
-      }
-    });
-  </script>
+<body>
+<div class="app">
+<header>
+  <div><div class="brand">MURPH TRACKER <span style="color:var(--green)">AI</span></div><div class="sub">HERO WOD • CONTROLE DE REPETIÇÕES</div></div>
+  <div class="pill" id="screenStatus">TELA ATIVA: NÃO</div>
+</header>
+
+<section class="card">
+  <h2>CONFIGURAÇÃO DO TREINO</h2>
+  <div class="row">
+    <label class="small muted">Modo de contagem
+      <select id="countMode"><option value="assistido">IA</option><option value="rounds">Blocos</option></select>
+    </label>
+    <label class="small muted" id="cameraConfig">Câmera
+      <select id="cameraFacing"><option value="environment">Traseira</option><option value="user">Frontal</option></select>
+    </label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="startBtn">INICIAR TREINO</button>
+    <button class="secondary" id="wakeBtn">MANTER TELA LIGADA</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row" style="align-items:flex-start">
+    <div><h2>CRONÔMETRO</h2><div class="timer" id="timer">00:00:00</div></div>
+    <div style="text-align:right"><h2>PROGRESSO</h2><div class="big" style="font-size:27px" id="percent">0%</div></div>
+  </div>
+  <div class="progress"><div class="bar" id="overallBar"></div></div>
+  <div class="small muted center" id="overallText">0 de 600 repetições • corridas pendentes</div>
+</section>
+
+<div class="grid2">
+<section class="card">
+  <h2>ETAPAS DO MURPH</h2>
+  <div class="exercise"><strong>Corrida inicial — 1 milha</strong><span class="count" id="run1State">PENDENTE</span></div>
+  <button class="secondary" style="width:100%;margin-bottom:14px" id="run1Btn">MARCAR CORRIDA INICIAL</button>
+  <div class="exercise" id="pullStage"><strong>Pull-ups</strong><span class="count" id="pullCount">0 / 100</span></div>
+  <div class="progress"><div class="bar" id="pullBar"></div></div>
+  <div class="exercise" id="pushStage"><strong>Push-ups</strong><span class="count" id="pushCount">0 / 200</span></div>
+  <div class="progress"><div class="bar" id="pushBar"></div></div>
+  <div class="exercise" id="squatStage"><strong>Squats</strong><span class="count" id="squatCount">0 / 300</span></div>
+  <div class="progress"><div class="bar" id="squatBar"></div></div>
+  <div class="exercise upcoming" id="run2Stage" style="margin-top:10px"><strong>Corrida final — 1 milha</strong><span class="count" id="run2State">BLOQUEADA</span></div>
+  <button class="secondary" style="width:100%" id="run2Btn" disabled>MARCAR CORRIDA FINAL</button>
+</section>
+
+<section class="card" id="visionPanel">
+  <h2>VISÃO COMPUTACIONAL</h2>
+  <div class="cameraWrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div class="cameraPlaceholder" id="cameraPlaceholder">Ative a câmera para iniciar a contagem automática.<br><br>Posicione o celular de modo que o corpo inteiro ou as articulações necessárias fiquem visíveis.</div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="small muted">Exercício analisado
+      <select id="exercise">
+        <option value="pull">Pull-ups</option><option value="push">Push-ups</option><option value="squat">Squats</option>
+      </select>
+    </label>
+    <button class="secondary" id="cameraBtn">ATIVAR CÂMERA</button>
+  </div>
+  <div class="status" id="aiStatus">Aguardando câmera. A análise depende de boa iluminação e enquadramento.</div>
+</section>
+</div>
+
+<section class="card" id="manualPanel">
+  <h2>CONTROLE MANUAL / CORREÇÃO</h2>
+  <div class="small muted" style="margin:2px 0 10px">ESCOLHA A QUANTIDADE PARA REGISTRAR NO EXERCÍCIO SELECIONADO</div>
+  <div class="row">
+    <button class="secondary batchBtn" data-amount="5">+5 REPS</button>
+    <button class="secondary batchBtn" data-amount="10">+10 REPS</button>
+    <button class="secondary batchBtn" data-amount="20">+20 REPS</button>
+  </div>
+  <div class="small muted center" style="margin-top:9px">Use os botões de 5, 10 ou 20 repetições.</div>
+</section>
+
+<section class="card">
+  <h2>FINALIZAÇÃO</h2>
+  <div class="small muted" id="finishMessage">Complete as duas corridas e as 600 repetições para liberar a finalização.</div>
+  <button id="finishBtn" disabled style="width:100%;margin-top:12px">FINALIZAR WOD</button>
+  <button id="resetBtn" class="secondary" style="width:100%;margin-top:8px">ZERAR TREINO</button>
+  <div class="center" id="result" style="margin-top:12px;font-weight:800"></div>
+  <div id="exerciseResults" class="hidden" style="margin-top:14px">
+    <h2>TEMPO POR EXERCÍCIO</h2>
+    <div class="exercise"><strong>Pull-ups</strong><span class="count" id="pullTime">--:--</span></div>
+    <div class="exercise"><strong>Push-ups</strong><span class="count" id="pushTime">--:--</span></div>
+    <div class="exercise"><strong>Squats</strong><span class="count" id="squatTime">--:--</span></div>
+    <div class="exercise"><strong>Corrida inicial — 1 milha</strong><span class="count" id="run1Time">--:--</span></div>
+    <div class="exercise"><strong>Corrida final — 1 milha</strong><span class="count" id="run2Time">--:--</span></div>
+  </div>
+</section>
+<footer>Protótipo funcional. A câmera utiliza MediaPipe Pose no navegador. A detecção é experimental e pode falhar conforme ângulo, iluminação, roupa, equipamento e enquadramento. A câmera não envia gravações para um servidor deste site.</footer>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const state={pull:0,push:0,squat:0,run1:false,run2:false,started:false,finished:false,startedAt:0,elapsed:0,timerId:null,history:[],exerciseStartedAt:{pull:0,push:0,squat:0},exerciseTimes:{pull:null,push:null,squat:null},runStartedAt:{run1:0,run2:0},runTimes:{run1:null,run2:null},lastPhase:{pull:"up",push:"up",squat:"up"},wakeLock:null};
+const targets={pull:100,push:200,squat:300};
+let stream=null,pose=null,detecting=false,lastVideoTime=-1,lastCandidateAt=0,poseBusy=false;
+let stableLow={pull:false,push:false,squat:false};
+const names={pull:"Pull-ups",push:"Push-ups",squat:"Squats"};
+const total=()=>state.pull+state.push+state.squat;
+const selected=()=>$("exercise").value;
+function fmt(ms){let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":")}
+function fmtSegment(ms){let s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60),sec=s%60;return (m>99?String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"):String(m).padStart(2,"0"))+":"+String(sec).padStart(2,"0")}
+function currentExercise(){
+ if(state.pull<targets.pull)return "pull";
+ if(state.push<targets.push)return "push";
+ if(state.squat<targets.squat)return "squat";
+ return null;
+}
+function update(){
+ $("pullCount").textContent=`${state.pull} / 100`; $("pushCount").textContent=`${state.push} / 200`; $("squatCount").textContent=`${state.squat} / 300`;
+ ["pull","push","squat"].forEach(k=>$(k+"Bar").style.width=Math.min(100,state[k]/targets[k]*100)+"%");
+ const active=currentExercise();
+ ["pull","push","squat"].forEach(k=>{
+  const el=$(k+"Stage");
+  el.classList.toggle("active",k===active);
+  el.classList.toggle("done",state[k]>=targets[k]);
+  el.classList.toggle("upcoming",state[k]===0&&k!==active);
+ });
+ $("run2Stage").classList.toggle("active",!active&&state.run1&&!state.run2);
+ $("run2Stage").classList.toggle("done",state.run2);
+ $("run2Stage").classList.toggle("upcoming",!!active||!state.run1);
+ if(active)$("exercise").value=active;
+ const p=Math.round(total()/600*100);$("percent").textContent=p+"%";$("overallBar").style.width=p+"%";
+ $("overallText").textContent=`${total()} de 600 repetições • corridas ${state.run1&&state.run2?"concluídas":"pendentes"}`;
+ $("run1State").textContent=state.run1?"CONCLUÍDA":"PENDENTE";$("run2State").textContent=state.run2?"CONCLUÍDA":(active?"BLOQUEADA":"LIBERADA");
+ $("run1Btn").textContent=state.run1?"CORRIDA INICIAL CONCLUÍDA":(state.runStartedAt.run1?"FINALIZAR CORRIDA INICIAL":"INICIAR CORRIDA INICIAL");
+ $("run2Btn").textContent=state.run2?"CORRIDA FINAL CONCLUÍDA":(state.runStartedAt.run2?"FINALIZAR CORRIDA FINAL":"INICIAR CORRIDA FINAL");
+ $("run1Btn").disabled=state.run1;
+ $("run2Btn").disabled=!(state.run1&&total()===600)||state.run2;
+ const done=state.run1&&state.run2&&total()===600;
+ $("finishBtn").disabled=!done||state.finished;
+ $("finishMessage").textContent=done?"Todas as etapas foram concluídas. Você pode finalizar o WOD.":"Complete as duas corridas e as 600 repetições para liberar a finalização.";
+ $("timer").textContent=fmt(state.elapsed+(state.started&&!state.finished?Date.now()-state.startedAt:0));
+}
+function addRep(k,source="manual"){
+ const active=currentExercise();
+ if(!active||k!==active)return;
+ if(state[k]>=targets[k])return;
+ startTimer();
+ if(!state.exerciseStartedAt[k])state.exerciseStartedAt[k]=Date.now();
+ state[k]++;
+ if(state[k]>=targets[k]&&state.exerciseTimes[k]===null){
+  state.exerciseTimes[k]=Date.now()-state.exerciseStartedAt[k];
+ }
+ state.history.push({k,source});
+ update();
+ if(state[k]===targets[k]){
+  const next=currentExercise();
+  if(next){
+   $("aiStatus").textContent=names[k]+" concluído. Próxima etapa: "+names[next]+".";
+  }else{
+   $("aiStatus").textContent="300 Squats concluídos. Corrida final liberada após a corrida inicial.";
+  }
+ }
+ save();
+}
+function save(){localStorage.setItem("murphTrackerState",JSON.stringify({...state,history:state.history,startedAt:0,timerId:null,wakeLock:null}))}
+function startTimer(){if(state.started||state.finished)return;state.started=true;state.startedAt=Date.now();state.timerId=setInterval(update,500);save()}
+$("startBtn").onclick=()=>{
+ if(state.finished)return;
+ startTimer();
+ if(!state.run1&&!state.runStartedAt.run1){
+  state.runStartedAt.run1=Date.now();
+  $("aiStatus").textContent="Treino iniciado. Cronômetro da corrida inicial em andamento. Ao concluir a milha, toque em FINALIZAR CORRIDA INICIAL.";
+ }else{
+  $("aiStatus").textContent="Treino em andamento.";
+ }
+ update();save();
+};
+function addBatch(k,amount){
+ const remaining=targets[k]-state[k];
+ const actual=Math.min(amount,Math.max(0,remaining));
+ if(actual===0){alert("Este exercício já atingiu a meta.");return}
+ for(let i=0;i<actual;i++)addRep(k,"batch");
+ if(actual<amount)alert(`A meta deste exercício é ${targets[k]} reps. Foram registradas apenas ${actual} reps.`);
+}
+document.querySelectorAll(".batchBtn").forEach(btn=>{
+ btn.addEventListener("click",()=>addBatch(selected(),Number(btn.dataset.amount)));
+});
+$("run1Btn").onclick=()=>{
+ if(state.run1||!state.runStartedAt.run1)return;
+ state.runTimes.run1=Date.now()-state.runStartedAt.run1;
+ state.runStartedAt.run1=0;
+ state.run1=true;
+ $("aiStatus").textContent="Corrida inicial concluída em "+fmtSegment(state.runTimes.run1)+".";
+ update();save();
+};
+$("run2Btn").onclick=()=>{
+ if(!(state.run1&&total()===600)||state.run2)return;
+ if(!state.runStartedAt.run2){
+  startTimer();
+  state.runStartedAt.run2=Date.now();
+  $("aiStatus").textContent="Cronometrando a corrida final. Toque novamente ao concluir a milha.";
+ }else{
+  state.runTimes.run2=Date.now()-state.runStartedAt.run2;
+  state.runStartedAt.run2=0;
+  state.run2=true;
+  $("aiStatus").textContent="Corrida final concluída em "+fmtSegment(state.runTimes.run2)+".";
+ }
+ update();save();
+};
+$("finishBtn").onclick=()=>{state.finished=true;state.elapsed+=Date.now()-state.startedAt;clearInterval(state.timerId);state.timerId=null;$("result").textContent="WOD concluído em "+fmt(state.elapsed);$("exerciseResults").classList.remove("hidden");["pull","push","squat"].forEach(k=>$(k+"Time").textContent=state.exerciseTimes[k]===null?"Não concluído":fmtSegment(state.exerciseTimes[k]));
+ ["run1","run2"].forEach(k=>$(k+"Time").textContent=state.runTimes[k]===null?"Não registrado":fmtSegment(state.runTimes[k]));
+ update();save();stopCamera()};
+$("resetBtn").onclick=()=>{if(!confirm("Zerar toda a contagem e o cronômetro?"))return;clearInterval(state.timerId);Object.assign(state,{pull:0,push:0,squat:0,run1:false,run2:false,started:false,finished:false,startedAt:0,elapsed:0,timerId:null,history:[],exerciseStartedAt:{pull:0,push:0,squat:0},exerciseTimes:{pull:null,push:null,squat:null},runStartedAt:{run1:0,run2:0},runTimes:{run1:null,run2:null},lastPhase:{pull:"up",push:"up",squat:"up"}});$("result").textContent="";$("exerciseResults").classList.add("hidden");update();save()};
+
+// Registro automático imediato ao detectar movimento completo
+function registerAutoRep(k){
+ if(k!==currentExercise()||state[k]>=targets[k]||Date.now()-lastCandidateAt<900)return;
+ lastCandidateAt=Date.now();
+ addRep(k,"camera");
+ if(state[k]<targets[k]){
+  $("aiStatus").textContent=`+1 ${names[k]} registrado automaticamente (${state[k]}/${targets[k]}).`;
+ }
+}
+
+function angle(a,b,c){const r1={x:a.x-b.x,y:a.y-b.y},r2={x:c.x-b.x,y:c.y-b.y};let d=(r1.x*r2.x+r1.y*r2.y)/(Math.hypot(r1.x,r1.y)*Math.hypot(r2.x,r2.y));return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI}
+function visible(l){return l&&((l.visibility??1)>.55)}
+function processLandmarks(l){
+ const k=selected();
+ if(k==="squat"&&[23,24,25,26,27,28].every(i=>visible(l[i]))){
+  const hip=(l[23].y+l[24].y)/2,knee=(l[25].y+l[26].y)/2;
+  if(hip>knee+0.025)stableLow.squat=true;
+  if(stableLow.squat&&hip<knee-0.025){stableLow.squat=false;registerAutoRep("squat");}
+ }
+ if(k==="push"&&[11,12,13,14,15,16,23,24].every(i=>visible(l[i]))){
+  const left=angle(l[11],l[13],l[15]),right=angle(l[12],l[14],l[16]),elbow=Math.min(left,right);
+  const shoulder=(l[11].y+l[12].y)/2,hip=(l[23].y+l[24].y)/2;
+  if(elbow<95&&Math.abs(hip-shoulder)<0.22)stableLow.push=true;
+  if(stableLow.push&&elbow>150){stableLow.push=false;registerAutoRep("push");}
+ }
+ if(k==="pull"&&[11,12,13,14,15,16,0].every(i=>visible(l[i]))){
+  const left=angle(l[11],l[13],l[15]),right=angle(l[12],l[14],l[16]),elbow=Math.min(left,right);
+  const wrists=(l[15].y+l[16].y)/2,nose=l[0].y;
+  if(elbow<105)stableLow.pull=true;
+  if(stableLow.pull&&elbow>115&&nose<wrists-0.015){stableLow.pull=false;registerAutoRep("pull");}
+ }
+}
+async function initPose(){
+ if(pose)return;
+ $("aiStatus").textContent="Carregando modelo de pose...";
+ const {PoseLandmarker,FilesetResolver}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+ const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+ pose=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"GPU"},runningMode:"VIDEO",numPoses:1});
+}
+async function startCamera(){
+ try{
+  await initPose();
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:$("cameraFacing").value,width:{ideal:1280},height:{ideal:720}}});
+  $("video").srcObject=stream;await $("video").play();$("cameraPlaceholder").classList.add("hidden");detecting=true;startTimer();$("cameraBtn").textContent="DESLIGAR CÂMERA";$("aiStatus").textContent="Câmera ativa. Contagem automática iniciada.";
+  requestAnimationFrame(loop);
+ }catch(e){$("aiStatus").textContent="Não foi possível iniciar a câmera/modelo: "+e.message+". Verifique a permissão e abra o site por HTTPS ou localhost."}
+}
+function loop(){
+ if(!detecting)return;
+ const v=$("video");
+ if(v.readyState>=2&&v.currentTime!==lastVideoTime&&!poseBusy){
+  lastVideoTime=v.currentTime;poseBusy=true;
+  try{const res=pose.detectForVideo(v,performance.now());if(res.landmarks?.[0])processLandmarks(res.landmarks[0]);drawPose(res.landmarks?.[0])}catch(e){}
+  poseBusy=false;
+ }
+ requestAnimationFrame(loop);
+}
+function drawPose(l){
+ const c=$("overlay"),v=$("video"),ctx=c.getContext("2d");c.width=v.videoWidth||640;c.height=v.videoHeight||480;ctx.clearRect(0,0,c.width,c.height);
+ if(!l)return;
+ const links=[[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+ ctx.strokeStyle="#b5f36b";ctx.lineWidth=4;
+ links.forEach(([a,b])=>{if(visible(l[a])&&visible(l[b])){ctx.beginPath();ctx.moveTo(l[a].x*c.width,l[a].y*c.height);ctx.lineTo(l[b].x*c.width,l[b].y*c.height);ctx.stroke()}});
+ l.forEach(p=>{if(visible(p)){ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x*c.width,p.y*c.height,4,0,Math.PI*2);ctx.fill()}});
+}
+function stopCamera(){detecting=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("video").srcObject=null;$("cameraPlaceholder").classList.remove("hidden");$("cameraBtn").textContent="ATIVAR CÂMERA"}
+function applyCountMode(){
+ const aiMode=$("countMode").value==="assistido";
+ $("visionPanel").classList.toggle("hidden",!aiMode);
+ $("cameraConfig").classList.toggle("hidden",!aiMode);
+ if(!aiMode){
+  if(detecting||stream)stopCamera();
+  $("aiStatus").textContent="Modo Blocos selecionado. A contagem será feita pelos botões de 5, 10 ou 20 repetições.";
+ }else{
+  $("aiStatus").textContent="Modo IA selecionado. Ative a câmera para contagem automática.";
+ }
+}
+$("countMode").addEventListener("change",applyCountMode);
+$("cameraBtn").onclick=()=>detecting?stopCamera():startCamera();
+applyCountMode();
+$("wakeBtn").onclick=async()=>{
+ try{if(!("wakeLock"in navigator)){alert("Este navegador não oferece suporte ao bloqueio de tela ativa.");return}
+ if(state.wakeLock){await state.wakeLock.release();state.wakeLock=null;$("screenStatus").textContent="TELA ATIVA: NÃO";$("wakeBtn").textContent="MANTER TELA LIGADA"}
+ else{state.wakeLock=await navigator.wakeLock.request("screen");$("screenStatus").textContent="TELA ATIVA: SIM";$("wakeBtn").textContent="LIBERAR TELA ATIVA";state.wakeLock.addEventListener("release",()=>{$("screenStatus").textContent="TELA ATIVA: NÃO";$("wakeBtn").textContent="MANTER TELA LIGADA";state.wakeLock=null})}
+ }catch(e){alert("Não foi possível manter a tela ligada: "+e.message)}
+};
+document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&state.started&&!state.finished&&"wakeLock"in navigator&&!state.wakeLock){try{state.wakeLock=await navigator.wakeLock.request("screen");$("screenStatus").textContent="TELA ATIVA: SIM"}catch(e){}}});
+update();
+</script>
 </body>
 </html>
